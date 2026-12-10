@@ -1,6 +1,8 @@
 import json
+import ssl
 from datetime import datetime, timezone
 
+import certifi
 import redis.asyncio as aioredis
 import structlog
 from arq.connections import RedisSettings
@@ -27,8 +29,17 @@ from app.llm.anthropic_provider import AnthropicProvider
 logger = structlog.get_logger()
 
 
+def _redis_ssl_context() -> ssl.SSLContext | None:
+    if settings.redis_url.startswith("rediss://"):
+        ctx = ssl.create_default_context(cafile=certifi.where())
+        return ctx
+    return None
+
+
 async def publish_event(run_id: str, event_data: dict) -> None:
-    r = aioredis.from_url(settings.redis_url)
+    ssl_ctx = _redis_ssl_context()
+    kwargs = {"ssl": ssl_ctx} if ssl_ctx else {}
+    r = aioredis.from_url(settings.redis_url, **kwargs)
     try:
         await r.publish(f"run:{run_id}:events", json.dumps(event_data))
     finally:
@@ -355,12 +366,20 @@ async def resume_after_publish_approval(ctx: dict, run_id: str) -> None:
             await publish_event(run_id, {"status": "failed", "error": str(e)})
 
 
+def _arq_redis_settings() -> RedisSettings:
+    rs = RedisSettings.from_dsn(settings.redis_url)
+    if settings.redis_url.startswith("rediss://"):
+        rs.ssl_ca_certs = certifi.where()
+        rs.conn_timeout = 30
+    return rs
+
+
 class WorkerSettings:
     functions = [
         run_agent_workflow,
         resume_after_plan_approval,
         resume_after_publish_approval,
     ]
-    redis_settings = RedisSettings.from_dsn(settings.redis_url)
+    redis_settings = _arq_redis_settings()
     max_jobs = 5
     job_timeout = 600

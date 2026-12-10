@@ -22,6 +22,7 @@ dependencies = [
     "anthropic>=1.0.0",
     "pgvector>=0.3.0",
     "arq>=0.26.0",
+    "certifi>=2024.0.0",
     "structlog>=24.4.0",
 ]
 

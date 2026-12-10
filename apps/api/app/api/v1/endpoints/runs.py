@@ -1,8 +1,10 @@
 import asyncio
 import json
+import ssl
 import uuid
 from datetime import datetime, timezone
 
+import certifi
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -30,6 +32,14 @@ from app.database.models import (
 )
 from app.database.models import ApprovalRequest as ApprovalRequestModel
 from app.database.session import get_db
+
+
+def _arq_redis_settings() -> RedisSettings:
+    rs = RedisSettings.from_dsn(settings.redis_url)
+    if settings.redis_url.startswith("rediss://"):
+        rs.ssl_ca_certs = certifi.where()
+        rs.conn_timeout = 30
+    return rs
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -62,7 +72,7 @@ async def create_run(
     db.add(run)
     await db.flush()
 
-    pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+    pool = await create_pool(_arq_redis_settings())
     await pool.enqueue_job("run_agent_workflow", str(run.id))
     await pool.aclose()
 
@@ -206,12 +216,12 @@ async def submit_approval(
     if decision == ApprovalDecision.APPROVED:
         if approval_type == ApprovalType.PLAN_APPROVAL:
             run.status = RunStatus.IMPLEMENTING
-            pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+            pool = await create_pool(_arq_redis_settings())
             await pool.enqueue_job("resume_after_plan_approval", str(run.id))
             await pool.aclose()
         elif approval_type == ApprovalType.PUBLISH_APPROVAL:
             run.status = RunStatus.PUBLISHING
-            pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+            pool = await create_pool(_arq_redis_settings())
             await pool.enqueue_job("resume_after_publish_approval", str(run.id))
             await pool.aclose()
     elif decision == ApprovalDecision.REJECTED:
@@ -258,7 +268,13 @@ async def stream_run_events(
     async def event_generator():
         import redis.asyncio as aioredis
 
-        redis = aioredis.from_url(settings.redis_url)
+        ssl_ctx = (
+            ssl.create_default_context(cafile=certifi.where())
+            if settings.redis_url.startswith("rediss://")
+            else None
+        )
+        kwargs = {"ssl": ssl_ctx} if ssl_ctx else {}
+        redis = aioredis.from_url(settings.redis_url, **kwargs)
         pubsub = redis.pubsub()
         channel = f"run:{run_id}:events"
         await pubsub.subscribe(channel)

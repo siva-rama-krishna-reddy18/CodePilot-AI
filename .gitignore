@@ -59,3 +59,7 @@ coverage/
 *.pem
 *.key
 secrets/
+.neon
+neon.ts
+package.json
+package-lock.json

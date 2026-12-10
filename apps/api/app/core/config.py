@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://codepilot:codepilot@localhost:5432/codepilot"
     database_url_sync: str = "postgresql://codepilot:codepilot@localhost:5432/codepilot"
     redis_url: str = "redis://localhost:6379/0"
+    upstash_redis_rest_url: str = ""
+    upstash_redis_rest_token: str = ""
 
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 60
