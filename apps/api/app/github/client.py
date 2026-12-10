@@ -23,8 +23,10 @@ class GitHubClient:
             "exp": now + (10 * 60),
             "iss": settings.github_app_id,
         }
-        private_key_path = Path(settings.github_app_private_key_path)
-        private_key = private_key_path.read_text()
+        if settings.github_app_private_key:
+            private_key = settings.github_app_private_key.replace("\\n", "\n")
+        else:
+            private_key = Path(settings.github_app_private_key_path).read_text()
         return jwt.encode(payload, private_key, algorithm="RS256")
 
     async def _get_installation_token(self) -> str:
@@ -69,8 +71,10 @@ class GitHubClient:
             "exp": now + (10 * 60),
             "iss": settings.github_app_id,
         }
-        private_key_path = Path(settings.github_app_private_key_path)
-        private_key = private_key_path.read_text()
+        if settings.github_app_private_key:
+            private_key = settings.github_app_private_key.replace("\\n", "\n")
+        else:
+            private_key = Path(settings.github_app_private_key_path).read_text()
         jwt_token = jwt.encode(payload, private_key, algorithm="RS256")
 
         async with httpx.AsyncClient() as client:

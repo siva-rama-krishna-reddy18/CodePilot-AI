@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     github_app_id: str = ""
     github_app_private_key_path: str = ""
+    github_app_private_key: str = ""
     github_app_webhook_secret: str = ""
     github_client_id: str = ""
     github_client_secret: str = ""

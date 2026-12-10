@@ -5,7 +5,6 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     ripgrep \
-    docker.io \
     && rm -rf /var/lib/apt/lists/*
 
 COPY apps/api/pyproject.toml apps/api/pyproject.toml
@@ -15,4 +14,6 @@ COPY apps/api/ apps/api/
 COPY apps/worker/ apps/worker/
 COPY packages/ packages/
 
-CMD ["python", "-m", "arq", "apps.worker.worker.WorkerSettings"]
+WORKDIR /app/apps/api
+
+CMD ["python", "-m", "arq", "app.workers.agent_worker.WorkerSettings"]

@@ -141,7 +141,8 @@ The app will be available at **http://localhost:5173**.
 | `DATABASE_URL` | PostgreSQL connection (async) |
 | `REDIS_URL` | Redis connection for job queue |
 | `GITHUB_APP_ID` | GitHub App ID |
-| `GITHUB_APP_PRIVATE_KEY_PATH` | Path to `.pem` file |
+| `GITHUB_APP_PRIVATE_KEY_PATH` | Path to `.pem` file (local dev) |
+| `GITHUB_APP_PRIVATE_KEY` | PEM key contents as string (production) |
 | `GITHUB_CLIENT_ID` | GitHub App OAuth client ID |
 | `GITHUB_CLIENT_SECRET` | GitHub App OAuth client secret |
 | `ANTHROPIC_API_KEY` | Anthropic API key |
@@ -157,6 +158,45 @@ The app will be available at **http://localhost:5173**.
 5. Review the AI-generated plan and click **Approve**
 6. Review the generated code changes and click **Approve**
 7. A pull request is created on GitHub
+
+## Deploy (Free)
+
+### 1. Database — Neon (free PostgreSQL)
+
+1. Sign up at [neon.tech](https://neon.tech)
+2. Create a project, copy the connection string
+3. Replace `postgresql://` with `postgresql+asyncpg://` for the `DATABASE_URL`
+
+### 2. Redis — Upstash (free serverless Redis)
+
+1. Sign up at [upstash.com](https://upstash.com)
+2. Create a Redis database, copy the `rediss://` connection URL
+
+### 3. Backend — Render (free)
+
+1. Sign up at [render.com](https://render.com)
+2. Click **New > Blueprint** and connect your GitHub repo
+3. It will read `render.yaml` and create the API + Worker services
+4. Set environment variables in each service:
+   - `DATABASE_URL` — Neon connection string (with `postgresql+asyncpg://`)
+   - `REDIS_URL` — Upstash Redis URL
+   - `ANTHROPIC_API_KEY` — your Anthropic key
+   - `GITHUB_APP_ID`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
+   - `GITHUB_APP_PRIVATE_KEY` — paste the full `.pem` file contents
+   - `FRONTEND_URL` — your Vercel URL (after step 4)
+   - `CORS_ORIGINS` — `["https://your-app.vercel.app"]`
+
+### 4. Frontend — Vercel (free)
+
+1. Sign up at [vercel.com](https://vercel.com)
+2. Import your GitHub repo
+3. Set **Root Directory** to `apps/web`
+4. Add environment variable: `VITE_API_URL` = your Render API URL (e.g. `https://codepilot-api.onrender.com`)
+5. Deploy
+
+### 5. Update GitHub App
+
+Update your GitHub App's callback URL to `https://your-app.vercel.app`
 
 ## Tech Stack
 
