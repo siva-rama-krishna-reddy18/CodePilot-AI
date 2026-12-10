@@ -123,12 +123,12 @@ npm install
 npm run dev
 ```
 
-The app will be available at **http://localhost:5173**.
+The app will be available at **https://codepilotai-app.vercel.app**.
 
 ## GitHub App Setup
 
 1. Create a GitHub App at https://github.com/settings/apps/new
-2. Set the callback URL to `http://localhost:5173`
+2. Set the callback URL to `https://codepilotai-app.vercel.app`
 3. Grant permissions: Repository contents (read/write), Issues (read), Pull requests (read/write)
 4. Generate a private key and save it to `secrets/github-app.pem`
 5. Install the app on your repositories
