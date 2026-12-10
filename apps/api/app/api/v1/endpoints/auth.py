@@ -14,10 +14,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.get("/github/authorize")
 async def github_authorize():
+    redirect_uri = f"{settings.frontend_url}/login"
     return {
         "url": (
             f"https://github.com/login/oauth/authorize"
             f"?client_id={settings.github_client_id}"
+            f"&redirect_uri={redirect_uri}"
             f"&scope=read:user,user:email"
         )
     }
